@@ -1,0 +1,27 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+ @{
+    ViewData["Title"] = "Confirm Delete Group";
+    var groupName = ViewBag.GroupName as string;
+    var groupId = ViewBag.GroupId;
+}
+
+<div class="container mt-5">
+    <h2 class="text-danger">Delete Group</h2>
+    <hr />
+    <div class="alert alert-warning">
+        <strong>Are you sure you want to delete this group?</strong>
+        <p>Group: <strong>@groupName</strong></p>
+        <p>All messages in this group will also be deleted.</p>
+    </div>
+
+    <form method="post" asp-action="DeleteGroupConfirmed" asp-controller="Admin">
+        <input type="hidden" name="id" value="@groupId" />
+        <button type="submit" class="btn btn-danger">Yes, Delete Group</button>
+        <a asp-action="Groups" class="btn btn-secondary ms-2">Cancel</a>
+    </form>
+</div> 

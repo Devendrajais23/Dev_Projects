@@ -1,0 +1,51 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model List<DevChatting.Models.Group>
+
+@{
+    ViewData["Title"] = "Manage Groups";
+}
+
+<h2>Manage Groups</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<p>
+    <a class="btn btn-success" href="/Admin/CreateGroup">➕ Add New Group</a>
+</p>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Group Name</th>
+            <th>Members Count</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var group in Model)
+        {
+            <tr>
+                <td>@group.Id</td>
+                <td>@group.GroupName</td>
+                <td>@(group.Users?.Count ?? 0)</td>
+                <td>
+                    <a href="/Admin/Delete/@group.Id?type=group" class="btn btn-danger btn-sm"
+                       onclick="return confirm('Are you sure to delete this group?')">Delete</a>
+				</td>
+
+            </tr>
+        }
+    </tbody>
+</table> 

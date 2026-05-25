@@ -1,0 +1,559 @@
+
+@model List<DevChatting.Models.Message>
+@{
+    ViewData["Title"] = "Chat";
+    var username = ViewBag.Username as string ?? "Anonymous";
+    var groupName = ViewBag.GroupName as string ?? "";
+    var groupId = ViewBag.GroupId is int gid ? gid : 0;
+    var savedNote = ViewBag.SavedNote as string ?? "";
+    var memberCount = ViewBag.MemberCount is int c ? c : 0;
+    var userGroups = ViewBag.UserGroups as List<string> ?? new List<string>();
+    var starredMessageIds = ViewBag.StarredMessageIds as List<int> ?? new List<int>();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        :root { --bg:#ece5dd; --bg2:#dbe2dc; --panel:#fff; --header:#111b21; --header2:#12232d; --muted:#667781; --mine:#d9fdd3; --other:#fff; --line:#d1d7db; --accent:#00a884; --msgbg1:#f1f7f3; --msgbg2:#edf2ef; --composer:#f8faf8; --card:#fff; --title:#18313a; --countbg:#e7f3f0; --countfg:#0e6b54; --replybg:#f4f7f9; --replyfg:#4d5962; }
+        body { margin:0; font-family:"Segoe UI",Tahoma,sans-serif; background:radial-gradient(circle at top,#f8f9fa 0%,var(--bg) 60%,var(--bg2) 100%); }
+        .shell { max-width:1450px; margin:16px auto; padding:0 12px; }
+        .grid { display:grid; grid-template-columns:1fr 340px; gap:14px; min-height:calc(100vh - 32px); }
+        .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 22px rgba(0,0,0,.08); overflow:hidden; }
+        .header { background:linear-gradient(135deg,var(--header),var(--header2)); color:#e9edef; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
+        .meta { color:#aebac1; font-size:.86rem; }
+        .messages { height:calc(100vh - 260px); overflow-y:auto; padding:14px; background:linear-gradient(to bottom,var(--msgbg1),var(--msgbg2)); }
+        .msg-row { display:flex; margin-bottom:10px; }
+        .msg-row.mine { justify-content:flex-end; }
+        .msg-row.other { justify-content:flex-start; }
+        .bubble { max-width:78%; border-radius:10px; padding:8px 10px; border:1px solid #dce3df; }
+        .bubble.mine { background:var(--mine); }
+        .bubble.other { background:var(--other); }
+        .u { font-size:.76rem; color:var(--muted); font-weight:700; }
+        .t { white-space:pre-wrap; word-break:break-word; }
+        .r { font-size:.78rem; border-left:3px solid #0d6efd; padding-left:8px; margin-bottom:6px; color:var(--replyfg); background:var(--replybg); border-radius:4px; }
+        .ft { font-size:.8rem; margin-top:4px; }
+        .m { font-size:.72rem; color:var(--muted); display:flex; justify-content:flex-end; gap:8px; }
+        .a { display:flex; gap:10px; margin-top:6px; font-size:.75rem; }
+        .a a { text-decoration:none; color:#2b5f8a; }
+        .a a:hover { text-decoration:underline; }
+        .composer { border-top:1px solid var(--line); padding:12px; background:var(--composer); }
+        .right { padding:10px; }
+        .cardx { border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:var(--card); }
+        .title { font-size:.86rem; font-weight:700; margin-bottom:8px; color:var(--title); }
+        .count { background:var(--countbg); color:var(--countfg); border-radius:999px; padding:2px 8px; font-size:.78rem; font-weight:700; }
+        .scroll { max-height:170px; overflow-y:auto; font-size:.85rem; }
+        .note { width:100%; min-height:120px; border:1px solid var(--line); border-radius:8px; padding:8px; resize:vertical; }
+        .reply-box { display:none; border-left:3px solid #0d6efd; background:#eef4ff; border-radius:6px; padding:6px 8px; margin-bottom:8px; font-size:.85rem; }
+        .reply-box.show { display:block; }
+        .tray { position:fixed; right:18px; top:18px; z-index:5000; width:300px; }
+        .toastx { background:#0f1720; color:#f8fafc; border:1px solid #30404a; border-radius:10px; padding:10px; margin-bottom:8px; box-shadow:0 6px 20px rgba(0,0,0,.35); }
+        .tick { font-size:.8rem; }
+        .theme-chip { min-width:120px; }
+        body[data-theme="ocean"] { --bg:#b9daf6; --bg2:#dceaf4; --panel:#f7fbff; --header:#0f2740; --header2:#1f4e78; --mine:#d8ecff; --other:#ffffff; --line:#8fb8da; --accent:#1b7fcf; --msgbg1:#d9ecfb; --msgbg2:#eaf4fc; --composer:#eaf4fc; --card:#f7fbff; --title:#133c5f; --countbg:#d2e8fb; --countfg:#155b97; --replybg:#e8f2fb; --replyfg:#214a70; }
+        body[data-theme="sunset"] { --bg:#f0c8af; --bg2:#f3dfd3; --panel:#fff8f2; --header:#5c2e21; --header2:#8c4a30; --mine:#ffe5d3; --other:#fffdfb; --line:#d6a88e; --accent:#cc6b2b; --msgbg1:#fdeadd; --msgbg2:#fff4ea; --composer:#fff0e3; --card:#fff8f2; --title:#6a3728; --countbg:#ffe5d3; --countfg:#a14e1d; --replybg:#fff0e8; --replyfg:#724334; }
+        body[data-theme="forest"] { --bg:#bfd8bf; --bg2:#dce7db; --panel:#f6fbf5; --header:#1a3423; --header2:#285138; --mine:#dcf4db; --other:#ffffff; --line:#9dbf9a; --accent:#2f8f52; --msgbg1:#e3f0e1; --msgbg2:#f1f8ef; --composer:#edf6eb; --card:#f6fbf5; --title:#274932; --countbg:#d7ecd5; --countfg:#27683c; --replybg:#eaf5e8; --replyfg:#335642; }
+        @@media (max-width: 980px) { .grid { grid-template-columns:1fr; } .messages { height:52vh; } }
+    </style>
+</head>
+<body>
+<div class="tray" id="notifyTray"></div>
+<div class="shell">
+    <div class="grid">
+        <section class="panel">
+            <div class="header">
+                <div>
+                    <div class="fw-bold">@groupName</div>
+                    <div class="meta">Members: <span id="memberCount">@memberCount</span> | Online: <span id="onlineCount">0</span></div>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <select id="themePicker" class="form-select form-select-sm theme-chip">
+                        <option value="default">Default</option>
+                        <option value="ocean">Ocean</option>
+                        <option value="sunset">Sunset</option>
+                        <option value="forest">Forest</option>
+                    </select>
+                    <button id="enableNotifyBtn" type="button" class="btn btn-sm btn-warning">Enable Alerts</button>
+                    <a href="/Chat/Index" class="btn btn-sm btn-light">Groups</a>
+                    <a href="/Auth/Logout" class="btn btn-sm btn-outline-light">Logout</a>
+                </div>
+            </div>
+
+            <div id="messageArea" class="messages" aria-live="polite" role="log">
+                @foreach (var msg in Model ?? new List<DevChatting.Models.Message>())
+                {
+                    var isMine = string.Equals(msg.User?.Username, username, StringComparison.OrdinalIgnoreCase);
+                    var isStar = starredMessageIds.Contains(msg.Id);
+                    <div class="msg-row @(isMine ? "mine" : "other")" data-id="@msg.Id" data-own="@(isMine ? "1" : "0")">
+                        <div class="bubble @(isMine ? "mine" : "other")">
+                            <div class="u">@msg.User?.Username</div>
+                            @if (msg.ReplyTo != null && !string.IsNullOrWhiteSpace(msg.ReplyTo.Text))
+                            {
+                                <div class="r">Reply: @msg.ReplyTo.Text</div>
+                            }
+                            <div class="t">@msg.Text</div>
+                            @if (!string.IsNullOrWhiteSpace(msg.FilePath))
+                            {
+                                <div class="ft"><a href="@msg.FilePath" download>@(msg.FileName ?? "Download")</a></div>
+                            }
+                            <div class="m">
+                                <span>@msg.Timestamp.ToString("g")</span>
+                                @if (isMine)
+                                {
+                                    <span class="tick" data-tick="@msg.Id">sent</span>
+                                }
+                            </div>
+                            <div class="a">
+                                <a href="#" class="act-reply" data-id="@msg.Id" data-text="@msg.Text">Reply</a>
+                                @if (isMine)
+                                {
+                                    <a href="#" class="act-edit" data-id="@msg.Id">Edit</a>
+                                    <a href="#" class="act-delete text-danger" data-id="@msg.Id">Delete</a>
+                                }
+                                <a href="#" class="act-star" data-id="@msg.Id">@(isStar ? "Unstar" : "Star")</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <form id="messageForm" class="composer" onsubmit="return false;" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="replyToId" value="" />
+                <div id="replyPreview" class="reply-box">
+                    Replying to: <span id="replyText"></span>
+                    <button id="cancelReply" type="button" class="btn btn-sm btn-link">Cancel</button>
+                </div>
+                <textarea id="messageInput" class="form-control mb-2" rows="2" placeholder="Type message... Enter to send, Shift+Enter new line"></textarea>
+                <div class="d-flex gap-2">
+                    <input id="fileInput" type="file" class="form-control" />
+                    <button id="sendBtn" type="button" class="btn btn-success px-4">Send</button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="panel right">
+            <div class="cardx">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="title mb-0">Live Users</div>
+                    <span class="count" id="onlineBadge">0</span>
+                </div>
+                <div id="onlineUsers" class="scroll text-muted">Connecting...</div>
+            </div>
+
+            <div class="cardx">
+                <div class="title">Your Groups</div>
+                <div class="scroll">
+                    @if (!userGroups.Any())
+                    {
+                        <div class="text-muted">No groups.</div>
+                    }
+                    else
+                    {
+                        foreach (var g in userGroups)
+                        {
+                            <div><a href="/Chat/Group?groupName=@g">@g</a></div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="cardx">
+                <div class="title">Starred Messages</div>
+                <div id="starredList" class="scroll text-muted">No starred messages yet.</div>
+            </div>
+
+            <div class="cardx mb-0">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="title mb-0">Notepad</div>
+                    <small id="noteStatus" class="text-muted">Saved</small>
+                </div>
+                <textarea id="notepad" class="note">@savedNote</textarea>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@7.0.7/dist/browser/signalr.min.js"></script>
+<script>
+    const username = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(username));
+    const groupName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(groupName));
+    const groupId = @groupId;
+    const initialStars = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(starredMessageIds));
+
+    const messageArea = document.getElementById("messageArea");
+    const messageInput = document.getElementById("messageInput");
+    const fileInput = document.getElementById("fileInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const replyToIdEl = document.getElementById("replyToId");
+    const replyPreview = document.getElementById("replyPreview");
+    const replyText = document.getElementById("replyText");
+    const cancelReply = document.getElementById("cancelReply");
+    const notepad = document.getElementById("notepad");
+    const noteStatus = document.getElementById("noteStatus");
+    const onlineUsersEl = document.getElementById("onlineUsers");
+    const onlineCountEl = document.getElementById("onlineCount");
+    const onlineBadgeEl = document.getElementById("onlineBadge");
+    const starredListEl = document.getElementById("starredList");
+    const notifyTray = document.getElementById("notifyTray");
+    const themePicker = document.getElementById("themePicker");
+    const enableNotifyBtn = document.getElementById("enableNotifyBtn");
+
+    const starredIds = new Set(initialStars || []);
+
+    function applyTheme(theme) {
+        const t = theme || "default";
+        if (t === "default") {
+            document.body.removeAttribute("data-theme");
+            document.documentElement.removeAttribute("data-theme");
+        } else {
+            document.body.setAttribute("data-theme", t);
+            document.documentElement.setAttribute("data-theme", t);
+        }
+        if (themePicker) themePicker.value = t;
+        localStorage.setItem("chat_theme", t);
+    }
+
+    function playPing() {
+        try {
+            const audio = new Audio("/sound/notify.mp3");
+            audio.volume = 0.35;
+            audio.play().catch(() => {});
+        } catch { }
+    }
+
+    function esc(v) {
+        return (v || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function toast(title, text) {
+        const el = document.createElement("div");
+        el.className = "toastx";
+        el.innerHTML = `<div class="fw-semibold mb-1">${esc(title)}</div><div>${esc(text)}</div>`;
+        notifyTray.prepend(el);
+        setTimeout(() => el.remove(), 5000);
+    }
+
+    async function enableBrowserNotifications() {
+        if (!("Notification" in window)) return "unsupported";
+        if (Notification.permission === "granted") return "granted";
+        if (Notification.permission === "denied") return "denied";
+        if (Notification.permission === "default") {
+            try { return await Notification.requestPermission(); } catch { return "error"; }
+        }
+        return Notification.permission || "default";
+    }
+
+    function showBrowserNotification(title, body) {
+        if (!("Notification" in window)) return;
+        if (Notification.permission !== "granted") return;
+        try {
+            new Notification(title, {
+                body,
+                icon: "/favicon.png",
+                badge: "/favicon.png",
+                tag: `devchat-${groupName}`,
+                renotify: true,
+                requireInteraction: true
+            });
+        } catch { }
+    }
+
+    function scrollBottom() { messageArea.scrollTop = messageArea.scrollHeight; }
+
+    function setTick(messageId, seen) {
+        const tick = document.querySelector(`[data-tick='${messageId}']`);
+        if (!tick) return;
+        tick.textContent = seen ? "seen" : "sent";
+        tick.style.color = seen ? "#0a84ff" : "#667781";
+    }
+    function renderStarredPanel() {
+        const rows = [];
+        document.querySelectorAll(".msg-row[data-id]").forEach(el => {
+            const id = Number(el.dataset.id || "0");
+            if (!starredIds.has(id)) return;
+            const txt = el.querySelector(".t")?.textContent?.trim() || "";
+            rows.push(`<div class='mb-2'><strong>#${id}</strong> ${esc(txt).slice(0, 80)}</div>`);
+        });
+        starredListEl.innerHTML = rows.length ? rows.join("") : "No starred messages yet.";
+    }
+
+    function clearReply() {
+        replyToIdEl.value = "";
+        replyText.textContent = "";
+        replyPreview.classList.remove("show");
+    }
+
+    function bindMessageActions(root) {
+        root.querySelectorAll(".act-reply").forEach(a => {
+            if (a.dataset.bound) return;
+            a.dataset.bound = "1";
+            a.addEventListener("click", e => {
+                e.preventDefault();
+                replyToIdEl.value = a.dataset.id || "";
+                replyText.textContent = (a.dataset.text || "").slice(0, 160);
+                replyPreview.classList.add("show");
+                messageInput.focus();
+            });
+        });
+
+        root.querySelectorAll(".act-star").forEach(a => {
+            if (a.dataset.bound) return;
+            a.dataset.bound = "1";
+            a.addEventListener("click", async e => {
+                e.preventDefault();
+                const id = Number(a.dataset.id || "0");
+                if (!id) return;
+                if (starredIds.has(id)) {
+                    await conn.invoke("UnstarMessage", id);
+                    starredIds.delete(id);
+                } else {
+                    await conn.invoke("StarMessage", id);
+                    starredIds.add(id);
+                }
+                a.textContent = starredIds.has(id) ? "Unstar" : "Star";
+                renderStarredPanel();
+            });
+        });
+
+        root.querySelectorAll(".act-edit").forEach(a => {
+            if (a.dataset.bound) return;
+            a.dataset.bound = "1";
+            a.addEventListener("click", async e => {
+                e.preventDefault();
+                const id = Number(a.dataset.id || "0");
+                if (!id) return;
+                const wrap = a.closest(".msg-row");
+                const textEl = wrap?.querySelector(".t");
+                const oldText = textEl?.textContent || "";
+                const next = prompt("Edit message", oldText);
+                if (next == null || next.trim() === "" || next === oldText) return;
+                await conn.invoke("EditMessage", id, next.trim());
+            });
+        });
+
+        root.querySelectorAll(".act-delete").forEach(a => {
+            if (a.dataset.bound) return;
+            a.dataset.bound = "1";
+            a.addEventListener("click", async e => {
+                e.preventDefault();
+                const id = Number(a.dataset.id || "0");
+                if (!id) return;
+                if (!confirm("Delete this message?")) return;
+                await conn.invoke("DeleteMessage", id);
+            });
+        });
+    }
+
+    function appendMessage(msg) {
+        const isMine = (msg.user || "").toLowerCase() === (username || "").toLowerCase();
+        const id = Number(msg.id || 0);
+        const row = document.createElement("div");
+        row.className = `msg-row ${isMine ? "mine" : "other"}`;
+        row.dataset.id = String(id);
+        row.dataset.own = isMine ? "1" : "0";
+
+        const replyHtml = msg.replyToText ? `<div class="r">Reply: ${esc(msg.replyToText)}</div>` : "";
+        const fileHtml = msg.filePath ? `<div class="ft"><a href="${msg.filePath}" download>${esc(msg.fileName || "Download")}</a></div>` : "";
+        const ownActions = isMine ? `<a href="#" class="act-edit" data-id="${id}">Edit</a><a href="#" class="act-delete text-danger" data-id="${id}">Delete</a>` : "";
+        const starText = starredIds.has(id) ? "Unstar" : "Star";
+
+        row.innerHTML = `
+            <div class="bubble ${isMine ? "mine" : "other"}">
+                <div class="u">${esc(msg.user || "")}</div>
+                ${replyHtml}
+                <div class="t">${esc(msg.text || "")}</div>
+                ${fileHtml}
+                <div class="m">
+                    <span>${esc(msg.timestamp || new Date().toLocaleString())}</span>
+                    ${isMine ? `<span class="tick" data-tick="${id}">sent</span>` : ""}
+                </div>
+                <div class="a">
+                    <a href="#" class="act-reply" data-id="${id}" data-text="${esc(msg.text || "")}">Reply</a>
+                    ${ownActions}
+                    <a href="#" class="act-star" data-id="${id}">${starText}</a>
+                </div>
+            </div>`;
+
+        messageArea.appendChild(row);
+        bindMessageActions(row);
+        renderStarredPanel();
+        scrollBottom();
+
+        if (!isMine && id) {
+            conn.invoke("MarkAsRead", id, groupName).catch(() => {});
+            playPing();
+            toast(msg.user || "New message", msg.text || "Attachment");
+            showBrowserNotification(msg.user || "New message", msg.text || "Attachment");
+        }
+
+    }
+
+    const conn = new signalR.HubConnectionBuilder().withUrl("/chatHub").withAutomaticReconnect().build();
+
+    conn.on("ReceiveMessage", msg => appendMessage(msg || {}));
+    conn.on("UpdateOnlineUsers", users => {
+        const raw = Array.isArray(users) ? users.filter(Boolean) : [];
+        const me = (username || "").trim();
+        const seen = new Set();
+        const list = [];
+
+        if (me) {
+            const meKey = me.toLowerCase();
+            seen.add(meKey);
+            list.push(`${me} (You)`);
+        }
+
+        raw.forEach(u => {
+            const key = String(u).toLowerCase();
+            if (seen.has(key)) return;
+            seen.add(key);
+            list.push(String(u));
+        });
+
+        onlineCountEl.textContent = String(list.length);
+        onlineBadgeEl.textContent = String(list.length);
+        onlineUsersEl.innerHTML = list.length ? list.map(u => `<div>${esc(u)}</div>`).join("") : "No one online";
+    });
+    conn.on("MessageEdited", payload => {
+        const el = document.querySelector(`.msg-row[data-id='${payload?.id}'] .t`);
+        if (el) el.textContent = payload.updatedText || "";
+    });
+    conn.on("MessageDeleted", payload => {
+        const row = document.querySelector(`.msg-row[data-id='${payload?.id}']`);
+        if (!row) return;
+        const t = row.querySelector(".t");
+        if (t) t.textContent = payload.replacementText || "This message was deleted";
+    });
+    conn.on("MessageSeenUpdate", payload => {
+        const id = Number(payload?.id || 0);
+        if (!id) return;
+        setTick(id, Number(payload?.seenBy || 0) > 0);
+    });
+    conn.on("StarStateChanged", payload => {
+        const id = Number(payload?.id || 0);
+        if (!id) return;
+        if (payload.starred) starredIds.add(id); else starredIds.delete(id);
+        document.querySelectorAll(`.act-star[data-id='${id}']`).forEach(a => a.textContent = starredIds.has(id) ? "Unstar" : "Star");
+        renderStarredPanel();
+    });
+
+    async function sendMessage() {
+        const text = (messageInput.value || "").trim();
+        const replyToId = replyToIdEl.value || "";
+        const token = document.querySelector("input[name='__RequestVerificationToken']")?.value || "";
+
+        if (!text && (!fileInput.files || fileInput.files.length === 0)) return;
+
+        const fd = new FormData();
+        fd.append("groupName", groupName);
+        fd.append("text", text);
+        if (replyToId) fd.append("replyToId", replyToId);
+        if (fileInput.files && fileInput.files.length > 0) fd.append("uploadFile", fileInput.files[0]);
+        if (token) fd.append("__RequestVerificationToken", token);
+
+        const res = await fetch("/Chat/SendMessage", { method: "POST", body: fd });
+        if (!res.ok) {
+            alert("Failed to send message.");
+            return;
+        }
+
+        messageInput.value = "";
+        fileInput.value = "";
+        clearReply();
+    }
+
+    let noteTimer = null;
+    async function loadNote() {
+        try {
+            const res = await fetch(`/Chat/GetNote?groupName=${encodeURIComponent(groupName)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (typeof data.note === "string") notepad.value = data.note;
+        } catch { }
+    }
+
+    async function saveNote() {
+        const token = document.querySelector("input[name='__RequestVerificationToken']")?.value || "";
+        noteStatus.textContent = "Saving...";
+        const res = await fetch("/Chat/SaveNote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+            body: JSON.stringify({ groupName, note: notepad.value })
+        });
+        noteStatus.textContent = res.ok ? "Saved" : "Save failed";
+    }
+
+    notepad.addEventListener("input", () => {
+        noteStatus.textContent = "Typing...";
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => saveNote().catch(() => noteStatus.textContent = "Save failed"), 700);
+    });
+
+    cancelReply.addEventListener("click", clearReply);
+    sendBtn.addEventListener("click", () => sendMessage().catch(console.error));
+    messageInput.addEventListener("keydown", e => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage().catch(console.error);
+        }
+    });
+
+    const savedTheme = localStorage.getItem("chat_theme") || "default";
+    applyTheme(savedTheme);
+    if (themePicker) {
+        themePicker.addEventListener("change", () => applyTheme(themePicker.value));
+    }
+    if (enableNotifyBtn) {
+        enableNotifyBtn.addEventListener("click", async () => {
+            const status = await enableBrowserNotifications();
+            if (status === "granted") {
+                toast("Notifications", "Desktop alerts are ON.");
+                showBrowserNotification("DevChatting", "Desktop notifications are enabled.");
+            } else if (status === "denied") {
+                toast("Notifications", "Browser blocked alerts. Allow notifications in site settings.");
+            } else if (status === "unsupported") {
+                toast("Notifications", "This browser does not support desktop notifications.");
+            } else {
+                toast("Notifications", "Permission was not granted.");
+            }
+        });
+    }
+
+    bindMessageActions(document);
+    renderStarredPanel();
+    setTimeout(scrollBottom, 100);
+    enableBrowserNotifications();
+    loadNote();
+
+    conn.start().then(async () => {
+        await conn.invoke("JoinGroup", groupName);
+        document.querySelectorAll(".msg-row.other[data-id]").forEach(row => {
+            const id = Number(row.dataset.id || "0");
+            if (id) conn.invoke("MarkAsRead", id, groupName).catch(() => {});
+        });
+    }).catch(console.error);
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+

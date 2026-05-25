@@ -1,0 +1,20 @@
+body {
+    background-color: white;
+    color: black;
+}
+
+.navbar, .dropdown-menu {
+    background-color: #e9ecef !important;
+}
+
+.table {
+    color: black;
+}
+
+.btn {
+    border-color: #666;
+}
+
+a, .nav-link {
+    color: #0d6efd;
+}

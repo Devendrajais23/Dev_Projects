@@ -1,0 +1,101 @@
+
+@using System
+@using Microsoft.AspNetCore.Http
+@{
+    var username = Context.Session.GetString("Username");
+    var role = Context.Session.GetString("Role");
+    var path = Context.Request.Path.ToString().ToLower();
+    var hideNav = path.Contains("/auth/login") || path.Contains("/auth/register");
+
+    if (hideNav && !string.IsNullOrEmpty(username))
+    {
+        Context.Response.Redirect("/Chat/Index", false, false);
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - DevChatting</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <base href="~/" />
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link id="themeStylesheet" rel="stylesheet" href="/css/dark-theme.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body>
+    @if (!hideNav)
+    {
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary">
+            <div class="container-fluid">
+                <a class="navbar-brand text-success" href="/Chat/Index">DevChatting</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link @(path.Contains("/chat/index") ? "active" : "")" href="/Chat/Index">Groups</a>
+                        </li>
+                        @if (string.Equals(username, "Devendra", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <li class="nav-item"><a class="nav-link text-warning @(path.Contains("/admin/users") ? "active" : "")" href="/Admin/Users">Manage Users</a></li>
+                            <li class="nav-item"><a class="nav-link text-warning @(path.Contains("/admin/groups") ? "active" : "")" href="/Admin/Groups">Manage Groups</a></li>
+                            <li class="nav-item"><a class="nav-link text-warning @(path.Contains("/admin/assignuserstogroup") ? "active" : "")" href="/Admin/AssignUsersToGroup">Assign Users</a></li>
+                            <li class="nav-item"><a class="nav-link text-warning @(path.Contains("/admin/creategroup") ? "active" : "")" href="/Admin/CreateGroup">Create Group</a></li>
+                            <li class="nav-item"><a class="nav-link text-warning @(path.Contains("/admin/createuser") ? "active" : "")" href="/Admin/CreateUser">Create User</a></li>
+                        }
+                    </ul>
+
+                    <a href="/Chat/Starred" class="btn btn-warning btn-sm me-3">Starred</a>
+
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <button id="themeToggleBtn" class="btn btn-sm btn-outline-light me-2">Theme</button>
+                        </li>
+                        @if (!string.IsNullOrEmpty(username))
+                        {
+                            <li class="nav-item"><span class="navbar-text text-light me-3">Welcome, <strong>@username</strong></span></li>
+                            <li class="nav-item"><a class="nav-link text-danger" href="/Auth/Logout">Logout</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    }
+
+    <main class="container-fluid p-0">
+        @RenderBody()
+    </main>
+
+    @RenderSection("Scripts", required: false)
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const themeLink = document.getElementById("themeStylesheet");
+            const themeBtn = document.getElementById("themeToggleBtn");
+            const savedTheme = localStorage.getItem("theme") || "dark";
+
+            if (themeLink) {
+                themeLink.href = `/css/${savedTheme}-theme.css`;
+            }
+
+            if (themeBtn && themeLink) {
+                themeBtn.addEventListener("click", () => {
+                    const isDark = themeLink.href.includes("dark");
+                    const newTheme = isDark ? "light" : "dark";
+                    themeLink.href = `/css/${newTheme}-theme.css`;
+                    localStorage.setItem("theme", newTheme);
+                });
+            }
+        });
+    </script>
+
+    <script src="/js/site.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

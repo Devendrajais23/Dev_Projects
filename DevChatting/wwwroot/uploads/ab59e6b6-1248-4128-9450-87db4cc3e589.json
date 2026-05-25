@@ -1,0 +1,8 @@
+{
+  "documentId": 3,
+  "extractedText": "SAMPLE OCR TEST DOCUMENTName: Rahul SharmaEmail: rahul.sharma@gmail.comPhone: 9876543210Document Number: ABCD123456Address: Mumbai, IndiaThank You",
+  "email": "rahul.sharma@gmail.comPhone",
+  "phone": null,
+  "documentNumber": null,
+  "confidenceScore": 1
+}

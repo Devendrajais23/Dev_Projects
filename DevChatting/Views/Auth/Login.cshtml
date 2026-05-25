@@ -1,0 +1,146 @@
+﻿@{
+    Layout = null;
+}
+
+@{
+    Layout = "~/Views/Shared/_LoginLayout.cshtml";
+    ViewData["Title"] = "Login";
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div style="color: #ff7070; margin-bottom: 15px;">
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div>@err.ErrorMessage</div>
+        }
+    </div>
+}
+
+@if (ViewBag.Error != null)
+{
+    <div style="color: #ff7070; margin-bottom: 15px;">
+        @ViewBag.Error
+    </div>
+}
+
+<style>
+    body {
+        background: linear-gradient(135deg, #1f1c2c, #928dab);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 20px;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        box-sizing: border-box;
+    }
+
+    .login-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 30px;
+        width: 100%;
+        max-width: 350px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        box-sizing: border-box;
+    }
+
+        .login-card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ffffff;
+            font-size: 24px;
+        }
+
+    .form-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+        width: 100%;
+        color: white;
+        font-size: 16px;
+        box-sizing: border-box;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+    }
+
+        .form-control::placeholder {
+            color: #cccccc;
+        }
+
+        .form-control:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+    .btn-login {
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 10px;
+        background-color: #00c6ff;
+        background-image: linear-gradient(90deg, #0072ff, #00c6ff);
+        color: white;
+        font-weight: bold;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+        box-sizing: border-box;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+    }
+
+        .btn-login:hover, .btn-login:active {
+            background-image: linear-gradient(90deg, #00c6ff, #0072ff);
+        }
+
+    label {
+        color: #ffffff;
+        font-size: 14px;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    /* Mobile specific styles */
+    @@media (max-width: 480px) {
+        body {
+            padding: 10px;
+        }
+        
+        .login-card {
+            padding: 20px;
+        }
+        
+        .login-card h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+    }
+</style>
+
+<div class="login-card">
+    <h2>🔒 DevChatting Login</h2>
+    <form asp-action="Login" method="post">
+        <div class="form-group">
+            <label>Username</label>
+            <input name="username" class="form-control" placeholder="Enter username" required />
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input name="password" type="password" class="form-control" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn-login">Login</button>
+    </form>
+</div>

@@ -1,0 +1,43 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+@{
+    ViewBag.Title = "Create Group";
+}
+
+<h2>Create New Group</h2>
+
+<!-- ✅ Show validation errors -->
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger">
+        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <p>@error.ErrorMessage</p>
+        }
+    </div>
+}
+
+<form asp-action="CreateGroup" method="post">
+    <div class="form-group">
+        <label>Group Name</label>
+        <input name="groupName" class="form-control" />
+    </div>
+    <br />
+    <button type="submit" class="btn btn-primary">Create Group</button>
+    <a asp-action="Users" class="btn btn-secondary">Back to Users</a>
+</form>
+
+
+@section Scripts {
+    <script src="/js/site.js"></script>
+    <script>
+        @if (ViewBag.GroupCreated != null)
+        {
+                <text>showToast("@ViewBag.GroupCreated", "success");</text>
+        }
+    </script>
+}

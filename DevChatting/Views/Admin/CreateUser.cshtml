@@ -1,0 +1,47 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+@model DevChatting.Models.User
+@{
+    ViewData["Title"] = "Create User";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Create New User</h2>
+
+    <form method="post" action="/Admin/CreateUser">
+        <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" name="username" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-control">
+                <option>User</option>
+                <option>Admin</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Create</button>
+        <a href="/Admin/Users" class="btn btn-secondary ms-2">Back</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="/js/site.js"></script>
+    <script>
+        @if (ViewBag.Success != null)
+        {
+                <text>showToast("@ViewBag.Success", "success");</text>
+        }
+    </script>
+}

@@ -1,0 +1,49 @@
+@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model List<DevChatting.Models.Message>
+@{
+    ViewData["Title"] = "? Starred Messages";
+    var username = ViewBag.Username as string;
+}
+
+<div class="container py-4">
+    <h3 class="mb-4 text-primary">? Starred Messages</h3>
+    <a href="/Chat/Index" class="btn btn-secondary btn-sm mb-3">? Back to Groups</a>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">No starred messages yet.</div>
+    }
+    else
+    {
+        foreach (var msg in Model)
+        {
+            var isOwn = msg.User?.Username == username;
+            <div class="card mb-3 shadow-sm">
+                <div class="card-body">
+                    <div class="fw-bold small text-muted">
+                        @msg.User?.Username (@msg.Group?.GroupName) • @msg.Timestamp.ToString("g")
+                    </div>
+                    <div class="mt-2">@msg.Text</div>
+
+                    @if (!string.IsNullOrEmpty(msg.FilePath))
+                    {
+                        var ext = System.IO.Path.GetExtension(msg.FileName ?? string.Empty).ToLower();
+                        if (new[] { ".jpg", ".jpeg", ".png", ".gif" }.Contains(ext))
+                        {
+                            <img src="@msg.FilePath" class="img-fluid rounded mt-2" style="max-height:200px" />
+                        }
+                        else
+                        {
+                            <div class="mt-2">?? <a href="@msg.FilePath" download>@msg.FileName</a></div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+

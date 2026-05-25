@@ -1,0 +1,115 @@
+@using System
+@using System.Linq
+@{
+    ViewData["Title"] = "Assign Users to Group";
+    var users = (ViewBag.Users as List<DevChatting.Models.User> ?? new List<DevChatting.Models.User>())
+        .OrderBy(u => u.Username)
+        .ToList();
+    var groups = (ViewBag.Groups as List<DevChatting.Models.Group> ?? new List<DevChatting.Models.Group>())
+        .OrderBy(g => g.GroupName)
+        .ToList();
+}
+
+<div class="container mt-4">
+    <h2 class="mb-3">Assign Users to Group</h2>
+    <div class="alert alert-info py-2 mb-3">Selected users are added to this group. Existing members are kept.</div>
+
+    <form method="post" action="/Admin/AssignUsersToGroup">
+        <div class="mb-3">
+            <label class="form-label">Select Group</label>
+            <select name="groupId" class="form-control" required>
+                @foreach (var g in groups)
+                {
+                    <option value="@g.Id">@g.GroupName</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-2 d-flex justify-content-between align-items-center">
+            <label class="form-label mb-0">Select Users</label>
+            <small class="text-muted"><span id="selectedCount">0</span> selected</small>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <input id="userSearch" type="text" class="form-control" placeholder="Search username..." />
+                    </div>
+                    <div class="col-md-7 d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="selectAllBtn">Select All</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="selectVisibleBtn">Select Visible</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearAllBtn">Clear All</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" id="selectUsersBtn">Select Users</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning" id="selectAdminsBtn">Select Admins</button>
+                    </div>
+                </div>
+
+                <div id="usersList" style="max-height: 380px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px;">
+                    @foreach (var u in users)
+                    {
+                        var role = (u.Role ?? "User").Trim();
+                        var roleKey = role.Equals("Admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "user";
+                        <div class="form-check user-row mb-1" data-role="@roleKey" data-name="@u.Username.ToLowerInvariant()">
+                            <input class="form-check-input user-check" type="checkbox" name="userIds" value="@u.Id" id="u@u.Id" />
+                            <label class="form-check-label" for="u@u.Id">@u.Username (@role)</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Assign</button>
+        <a href="/Admin/Users" class="btn btn-secondary ms-2">Back</a>
+    </form>
+</div>
+
+<script>
+    (function () {
+        const list = document.getElementById("usersList");
+        const search = document.getElementById("userSearch");
+        const selectedCount = document.getElementById("selectedCount");
+
+        if (!list) return;
+
+        const allChecks = () => Array.from(list.querySelectorAll(".user-check"));
+        const visibleChecks = () => allChecks().filter(c => c.closest(".user-row")?.style.display !== "none");
+
+        function refreshCount() {
+            selectedCount.textContent = String(allChecks().filter(c => c.checked).length);
+        }
+
+        function setChecked(checks, value) {
+            checks.forEach(c => c.checked = value);
+            refreshCount();
+        }
+
+        document.getElementById("selectAllBtn")?.addEventListener("click", () => setChecked(allChecks(), true));
+        document.getElementById("selectVisibleBtn")?.addEventListener("click", () => setChecked(visibleChecks(), true));
+        document.getElementById("clearAllBtn")?.addEventListener("click", () => setChecked(allChecks(), false));
+
+        document.getElementById("selectUsersBtn")?.addEventListener("click", () => {
+            setChecked(allChecks().filter(c => c.closest(".user-row")?.dataset.role === "user"), true);
+        });
+
+        document.getElementById("selectAdminsBtn")?.addEventListener("click", () => {
+            setChecked(allChecks().filter(c => c.closest(".user-row")?.dataset.role === "admin"), true);
+        });
+
+        search?.addEventListener("input", () => {
+            const q = (search.value || "").trim().toLowerCase();
+            Array.from(list.querySelectorAll(".user-row")).forEach(row => {
+                const name = row.dataset.name || "";
+                row.style.display = !q || name.includes(q) ? "" : "none";
+            });
+        });
+
+        list.addEventListener("change", e => {
+            if ((e.target instanceof HTMLInputElement) && e.target.classList.contains("user-check")) {
+                refreshCount();
+            }
+        });
+
+        refreshCount();
+    })();
+</script>

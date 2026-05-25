@@ -1,0 +1,168 @@
+@model List<DevChatting.Models.Message>
+@{
+    ViewData["Title"] = "Chat";
+    var username = ViewBag.Username as string;
+    var groupName = ViewBag.GroupName as string;
+}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+<div class="container-fluid p-0">
+    <nav class="navbar navbar-dark bg-dark">
+        <a class="navbar-brand" href="#">DevChat</a>
+        <span class="navbar-text text-white">Group: <strong>@groupName</strong></span>
+        <div class="ms-auto">
+            <a href="/Chat/Index" class="btn btn-light btn-sm">Back</a>
+            <button onclick="location.reload()" class="btn btn-info btn-sm">Refresh</button>
+        </div>
+    </nav>
+    <h2 class="text-primary">
+
+
+    </h2>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Group Name</th>
+                <th>Actions</th> <!-- This is important -->
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var group in Model)
+            {
+                <tr>
+                    <td>@group.Group?.GroupName</td>
+                    <td>
+                        <a href="/Admin/Delete/@group.Id?type=group" class="btn btn-danger btn-sm"
+                           onclick="return confirm('Are you sure to delete this group?')">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="row g-0" style="height: calc(100vh - 56px);">
+        <div class="col-md-9 d-flex flex-column border-end" style="background:#ece5dd;">
+            <div id="messageArea" class="flex-grow-1 overflow-auto p-3">
+                @foreach (var msg in Model)
+                {
+                    var isOwn = msg.User?.Username == username;
+                    <div class="mb-2 d-flex @(isOwn ? "justify-content-end" : "justify-content-start")">
+                        <div class="p-2 bg-white rounded shadow-sm" style="max-width:70%; background:@(isOwn ? "#dcf8c6" : "white")">
+                            <div class="fw-bold small text-muted">@msg.User?.Username</div>
+
+                            @if (msg.ReplyTo != null && !string.IsNullOrEmpty(msg.ReplyTo.Text))
+                            {
+                                <div class="border-start ps-2 border-primary small text-muted mb-1">
+                                    Reply to <strong>@msg.ReplyTo.User?.Username</strong>: <em>@msg.ReplyTo.Text</em>
+                                </div>
+                            }
+
+                            <div>@msg.Text</div>
+
+                            @if (!string.IsNullOrEmpty(msg.FilePath))
+                            {
+                                var ext = System.IO.Path.GetExtension(msg.FileName ?? string.Empty).ToLower();
+                                if (ext == ".jpg" || ext == ".png" || ext == ".gif")
+                                {
+                                    <img src="@msg.FilePath" class="img-fluid rounded mt-2" style="max-height:200px" />
+                                }
+                                else
+                                {
+                                    <a href="@msg.FilePath" download>@msg.FileName</a>
+                                }
+                            }
+
+                            <div class="text-end small text-muted">
+                                @msg.Timestamp.ToString("g")
+                                <button class="btn btn-link btn-sm text-primary" onclick="setReply(@msg.Id,'@msg.Text?.Replace("'", "\\'")')">Reply</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div id="replyPreview" class="border-start border-primary ps-2 mb-2 bg-white d-none">
+                <span class="fw-bold">Replying to:</span> <span id="replyText"></span>
+                <button class="btn-close float-end" onclick="cancelReply()"></button>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="p-3 bg-white border-top">
+                <input type="hidden" name="groupName" value="@groupName" />
+                <input type="hidden" id="replyToId" name="replyToId" />
+
+                <textarea name="text" class="form-control mb-2" rows="2" placeholder="Type message..."></textarea>
+                <input type="file" name="uploadFile" class="form-control mb-2" />
+                <button type="submit" class="btn btn-success">Send</button>
+            </form>
+        </div>
+
+        <div class="col-md-3 bg-white p-3 border-start">
+            <h5 class="text-primary">Online Users</h5>
+            <ul id="onlineUsers" class="list-group small">
+                <li class="list-group-item">Loading...</li>
+            </ul>
+        </div>
+    </div>
+
+
+</div>
+
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.0/signalr.min.js"></script>
+    <script>
+        const username = "@username";
+        const groupName = "@groupName";
+        const messageArea = document.getElementById("messageArea");
+
+        const con = new signalR.HubConnectionBuilder()
+            .withUrl("/chatHub")
+            .build();
+
+        con.on("UserListUpdated", function (users) {
+            const ul = document.getElementById("onlineUsers");
+            ul.innerHTML = "";
+            users.forEach(u => {
+                const li = document.createElement("li");
+                li.className = "list-group-item";
+                li.innerText = u;
+                ul.appendChild(li);
+            });
+        });
+
+        con.on("ReceiveMessage", (user, text, group) => {
+            if (group !== groupName) return;
+            const isOwn = user === username;
+            const div = document.createElement("div");
+            div.className = "mb-2 d-flex " + (isOwn ? "justify-content-end" : "justify-content-start");
+            div.innerHTML = `
+                <div class="p-2 rounded shadow-sm" style="max-width:70%; background:${isOwn ? '#dcf8c6' : 'white'}">
+                    <div class="fw-bold small text-muted">${user}</div>
+                    <div>${text}</div>
+                    <div class="text-end small text-muted">${new Date().toLocaleString()}</div>
+                </div>`;
+            messageArea.appendChild(div);
+            messageArea.scrollTop = messageArea.scrollHeight;
+        });
+
+        con.start()
+           .then(() => con.invoke("JoinGroup", groupName))
+           .catch(console.error);
+
+        window.addEventListener("beforeunload", () => {
+            con.invoke("LeaveGroup", groupName);
+        });
+
+        function setReply(id, text) {
+            document.getElementById("replyPreview").classList.remove("d-none");
+            document.getElementById("replyText").innerText = text;
+            document.getElementById("replyToId").value = id;
+        }
+        function cancelReply() {
+            document.getElementById("replyPreview").classList.add("d-none");
+            document.getElementById("replyToId").value = "";
+        }
+    </script>
+}
+

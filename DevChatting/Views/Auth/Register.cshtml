@@ -1,0 +1,99 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+    ViewData["Title"] = "Register";
+}
+
+<style>
+    body {
+        background: linear-gradient(135deg, #1f1c2c, #928dab);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 0;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    .register-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 40px;
+        width: 350px;
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+    }
+
+        .register-card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ffffff;
+        }
+
+    .form-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        border-radius: 10px;
+        padding: 10px 15px;
+        margin-bottom: 20px;
+        width: 100%;
+        color: white;
+    }
+
+        .form-control::placeholder {
+            color: #cccccc;
+        }
+
+    .btn-register {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        background-color: #00c6ff;
+        background-image: linear-gradient(90deg, #00c6ff, #0072ff);
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background 0.3s ease;
+    }
+
+        .btn-register:hover {
+            background-image: linear-gradient(90deg, #0072ff, #00c6ff);
+        }
+
+    label {
+        color: #ffffff;
+        font-size: 14px;
+    }
+</style>
+
+<div class="register-card">
+    <h2>📝 DevChatting Register</h2>
+    <form asp-action="Register" method="post">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div style="color: #ff7070; margin-bottom: 15px;">
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@err.ErrorMessage</div>
+                }
+            </div>
+        }
+        <div class="form-group">
+            <label>Username</label>
+            <input name="username" class="form-control" placeholder="Enter username" required />
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input name="password" type="password" class="form-control" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn-register">Register</button>
+    </form>
+</div>
+
+
+
+

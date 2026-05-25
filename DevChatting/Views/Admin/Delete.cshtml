@@ -1,0 +1,31 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+
+@{
+    ViewData["Title"] = "Confirm Delete";
+    var type = ViewBag.Type as string;
+    var name = ViewBag.Name as string;
+    var id = ViewBag.Id;
+}
+
+<div class="container mt-5">
+    <h2 class="text-danger">Confirm Delete</h2>
+    <hr />
+    <div class="alert alert-warning">
+        <strong>Are you sure you want to delete this @type?</strong>
+        <p>Name: <strong>@name</strong></p>
+        <p>This action cannot be undone.</p>
+    </div>
+
+    <form method="post" asp-action="DeleteConfirmed" asp-controller="Admin">
+        <input type="hidden" name="id" value="@id" />
+        <input type="hidden" name="type" value="@type" />
+
+        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+        <a asp-action="Users" asp-controller="Admin" class="btn btn-secondary ms-2">Cancel</a>
+    </form>
+</div>
+
